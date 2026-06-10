@@ -1,0 +1,1672 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>GestiDéchets — VETRA Bizerte</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  :root {
+    --bg: #f5f7fa;
+    --surface: #ffffff;
+    --surface2: #f0f2f7;
+    --border: #e2e6ef;
+    --accent: #16a97a;
+    --accent2: #f59e0b;
+    --accent3: #ef4444;
+    --accent4: #3b82f6;
+    --text: #1a1d2e;
+    --text2: #6b7280;
+    --text3: #adb5c7;
+    --shadow: 0 2px 12px rgba(0,0,0,0.07);
+    --radius: 10px;
+    --font: 'Segoe UI', system-ui, sans-serif;
+  }
+  [data-theme="dark"] {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #222638;
+    --border: #2e3350;
+    --accent: #00c896;
+    --text: #e8eaf0;
+    --text2: #8b90a8;
+    --text3: #555a75;
+    --shadow: 0 4px 20px rgba(0,0,0,0.4);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font); min-height: 100vh; transition: background 0.3s, color 0.3s; }
+
+  /* TOPBAR */
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: var(--shadow);
+  }
+  .topbar-brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.05rem; }
+  .topbar-brand .dot { width: 10px; height: 10px; background: var(--accent); border-radius: 50%; }
+  .topbar-right { display: flex; align-items: center; gap: 10px; }
+  .site-pill { background: var(--surface2); border: 1px solid var(--border); border-radius: 20px; padding: 4px 14px; font-size: 0.8rem; font-weight: 600; color: var(--accent); }
+  .theme-toggle { background: var(--surface2); border: 1px solid var(--border); border-radius: 20px; padding: 5px 12px; font-size: 0.8rem; cursor: pointer; color: var(--text2); font-family: var(--font); transition: all 0.2s; }
+  .theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* NAV */
+  .nav-tabs {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    padding: 0 24px;
+    gap: 2px;
+    overflow-x: auto;
+  }
+  .nav-tab {
+    padding: 12px 16px;
+    font-size: 0.84rem;
+    cursor: pointer;
+    color: var(--text2);
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    background: none;
+    border-top: none; border-left: none; border-right: none;
+    font-family: var(--font);
+    transition: all 0.2s;
+  }
+  .nav-tab:hover { color: var(--text); }
+  .nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+
+  /* LAYOUT */
+  .main { padding: 24px; max-width: 1300px; margin: 0 auto; }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* CARDS */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
+  .card-title { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--text2); margin-bottom: 8px; }
+
+  /* KPI GRID */
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; position: relative; overflow: hidden; box-shadow: var(--shadow); }
+  .kpi-card::before { content: ''; position: absolute; top: 0; left: 0; width: 3px; height: 100%; }
+  .kpi-card.green::before { background: var(--accent); }
+  .kpi-card.amber::before { background: var(--accent2); }
+  .kpi-card.red::before { background: var(--accent3); }
+  .kpi-card.blue::before { background: var(--accent4); }
+  .kpi-val { font-size: 1.9rem; font-weight: 700; line-height: 1; margin-bottom: 4px; }
+  .kpi-val.green { color: var(--accent); }
+  .kpi-val.amber { color: var(--accent2); }
+  .kpi-val.red { color: var(--accent3); }
+  .kpi-val.blue { color: var(--accent4); }
+  .kpi-label { font-size: 0.77rem; color: var(--text2); }
+  .kpi-trend { font-size: 0.71rem; margin-top: 6px; }
+  .kpi-trend.up { color: var(--accent); }
+  .kpi-trend.down { color: var(--accent3); }
+
+  /* ALERT BAR */
+  .alert-bar { background: rgba(239,68,68,0.07); border: 1px solid rgba(239,68,68,0.25); border-radius: var(--radius); padding: 12px 16px; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; font-size: 0.85rem; }
+  .alert-bar .badge { background: var(--accent3); color: #fff; border-radius: 4px; padding: 2px 7px; font-size: 0.72rem; font-weight: 700; }
+
+  /* GRIDS */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+  @media(max-width:900px) { .grid2 { grid-template-columns: 1fr; } }
+
+  /* CHART */
+  .chart-wrap { position: relative; height: 220px; }
+
+  /* TABLE */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+  th { text-align: left; padding: 10px 12px; color: var(--text2); font-weight: 600; font-size: 0.71rem; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border); }
+  td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--surface2); }
+  .pill { display: inline-block; border-radius: 20px; padding: 2px 10px; font-size: 0.71rem; font-weight: 600; }
+  .pill-green { background: rgba(22,169,122,0.12); color: var(--accent); }
+  .pill-amber { background: rgba(245,158,11,0.12); color: var(--accent2); }
+  .pill-red { background: rgba(239,68,68,0.12); color: var(--accent3); }
+  .pill-blue { background: rgba(59,130,246,0.12); color: var(--accent4); }
+  .pill-gray { background: var(--surface2); color: var(--text2); }
+
+  /* FORM */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .form-grid.cols3 { grid-template-columns: 1fr 1fr 1fr; }
+  @media(max-width:700px) { .form-grid, .form-grid.cols3 { grid-template-columns: 1fr; } }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.span2 { grid-column: span 2; }
+  label { font-size: 0.77rem; color: var(--text2); font-weight: 600; }
+  input, select, textarea {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 6px;
+    padding: 9px 12px; color: var(--text); font-family: var(--font); font-size: 0.85rem;
+    outline: none; transition: border 0.2s;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  textarea { resize: vertical; min-height: 70px; }
+
+  /* BUTTONS */
+  .btn { border: none; border-radius: 6px; padding: 9px 18px; font-size: 0.84rem; font-weight: 600; cursor: pointer; font-family: var(--font); transition: all 0.15s; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { opacity: 0.88; }
+  .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-danger { background: rgba(239,68,68,0.1); color: var(--accent3); border: 1px solid rgba(239,68,68,0.2); }
+  .btn-sm { padding: 5px 10px; font-size: 0.74rem; }
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+
+  /* SECTION HEADER */
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .section-title { font-size: 0.95rem; font-weight: 700; color: var(--text); }
+  .section-sub { font-size: 0.78rem; color: var(--text2); margin-top: 2px; }
+
+  /* PROGRESS */
+  .progress-wrap { margin-bottom: 14px; }
+  .progress-label { display: flex; justify-content: space-between; font-size: 0.77rem; color: var(--text2); margin-bottom: 5px; }
+  .progress-bar { height: 7px; background: var(--surface2); border-radius: 4px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 4px; transition: width 0.5s; }
+
+  /* QR */
+  .qr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 16px; }
+  .qr-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; text-align: center; cursor: pointer; transition: border 0.2s, box-shadow 0.2s; box-shadow: var(--shadow); }
+  .qr-card:hover { border-color: var(--accent); box-shadow: 0 4px 16px rgba(22,169,122,0.15); }
+  .qr-icon { width: 84px; height: 84px; margin: 0 auto 12px; background: white; border: 1px solid var(--border); border-radius: 6px; display: flex; align-items: center; justify-content: center; padding: 4px; overflow: hidden; }
+  .qr-icon canvas, .qr-icon img { width: 76px !important; height: 76px !important; display: block; }
+  .qr-card-name { font-size: 0.85rem; font-weight: 600; margin-bottom: 3px; }
+  .qr-card-sub { font-size: 0.72rem; color: var(--text2); }
+  .qr-print-btn { margin-top: 8px; font-size: 0.72rem; background: none; border: none; color: var(--accent); cursor: pointer; font-family: var(--font); }
+
+  /* MODAL */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 200; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 28px; width: min(520px, 95vw); max-height: 90vh; overflow-y: auto; box-shadow: 0 8px 40px rgba(0,0,0,0.18); }
+  .modal-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 20px; }
+  .modal-close { float: right; background: none; border: none; color: var(--text2); cursor: pointer; font-size: 1.2rem; }
+
+  /* TIMELINE */
+  .timeline-item { display: flex; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .timeline-item:last-child { border-bottom: none; }
+  .timeline-dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; }
+  .tl-title { font-size: 0.85rem; font-weight: 600; }
+  .tl-sub { font-size: 0.75rem; color: var(--text2); margin-top: 2px; }
+
+  /* PAGE HEADER */
+  .page-header { margin-bottom: 24px; }
+  .page-header h1 { font-size: 1.35rem; font-weight: 700; }
+  .page-header p { color: var(--text2); font-size: 0.83rem; margin-top: 4px; }
+
+  /* SEUIL ROW */
+  .seuil-row { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--border); }
+  .seuil-row:last-child { border-bottom: none; }
+
+  /* TOAST */
+  .toast { position: fixed; bottom: 24px; right: 24px; background: var(--accent); color: #fff; padding: 11px 20px; border-radius: 8px; font-weight: 600; font-size: 0.84rem; z-index: 300; transform: translateY(60px); opacity: 0; transition: all 0.28s; }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  /* ===== MODAL EDIT ===== */
+  .btn-edit { background: rgba(59,130,246,0.1); color: var(--accent4); border: 1px solid rgba(59,130,246,0.2); }
+  .btn-edit:hover { background: rgba(59,130,246,0.18); }
+  .actions-cell { display: flex; gap: 5px; }
+  @media print {
+    .topbar, .nav-tabs, .btn-row, .btn, .theme-toggle { display: none !important; }
+    .main { padding: 0; }
+  }
+
+  /* ===== OBJECTIF ANNUEL GAUGE ===== */
+  .gauge-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 10px 0; }
+  .gauge-svg { width: 180px; height: 100px; overflow: visible; }
+  .gauge-label { font-size: 1.6rem; font-weight: 700; color: var(--accent); }
+  .gauge-sub { font-size: 0.75rem; color: var(--text2); text-align: center; }
+
+  /* ===== MODE TERRAIN ===== */
+  .terrain-wrap { max-width: 420px; margin: 0 auto; }
+  .terrain-big-field { margin-bottom: 18px; }
+  .terrain-big-field label { font-size: 1rem; font-weight: 700; color: var(--text); margin-bottom: 8px; display: block; }
+  .terrain-big-field select, .terrain-big-field input[type=number] {
+    font-size: 1.4rem; padding: 14px 16px; border-radius: 10px; width: 100%;
+  }
+  .btn-terrain { width: 100%; background: var(--accent); color: #fff; font-size: 1.2rem; font-weight: 700;
+    border: none; border-radius: 12px; padding: 20px; cursor: pointer; margin-top: 10px;
+    font-family: var(--font); transition: opacity 0.15s; letter-spacing: 0.5px; }
+  .btn-terrain:hover { opacity: 0.88; }
+  .photo-preview { width: 100%; max-height: 220px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border); margin-top: 8px; display: none; }
+  .photo-label { display: flex; align-items: center; justify-content: center; gap: 8px;
+    background: var(--surface2); border: 2px dashed var(--border); border-radius: 10px;
+    padding: 18px; cursor: pointer; font-size: 0.9rem; color: var(--text2); font-weight: 600;
+    transition: border-color 0.2s; margin-bottom: 4px; }
+  .photo-label:hover { border-color: var(--accent); color: var(--accent); }
+  .photo-label input { display: none; }
+
+  /* ===== ASSISTANT IA ===== */
+  .ai-chat { display: flex; flex-direction: column; gap: 12px; max-height: 400px; overflow-y: auto; padding: 4px 0; margin-bottom: 16px; }
+  .ai-bubble { padding: 12px 15px; border-radius: 10px; font-size: 0.85rem; line-height: 1.55; max-width: 94%; }
+  .ai-bubble.ai { background: rgba(22,169,122,0.08); border: 1px solid rgba(22,169,122,0.2); color: var(--text); align-self: flex-start; }
+  .ai-bubble.user { background: var(--accent); color: #fff; align-self: flex-end; }
+  .ai-bubble.loading { color: var(--text2); font-style: italic; }
+  .ai-input-row { display: flex; gap: 8px; }
+  .ai-input-row input { flex: 1; }
+  .ai-suggestions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .ai-chip { background: var(--surface2); border: 1px solid var(--border); border-radius: 20px;
+    padding: 5px 12px; font-size: 0.77rem; cursor: pointer; color: var(--text2); transition: all 0.15s; }
+  .ai-chip:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ===== RAPPORT PDF ===== */
+  .rapport-preview { background: white; color: #1a1d2e; border: 1px solid var(--border);
+    border-radius: 10px; padding: 28px; font-size: 0.82rem; line-height: 1.6; }
+  .rapport-header { display: flex; justify-content: space-between; align-items: flex-start;
+    border-bottom: 3px solid #16a97a; padding-bottom: 14px; margin-bottom: 20px; }
+  .rapport-title { font-size: 1.2rem; font-weight: 700; color: #16a97a; }
+  .rapport-sub { font-size: 0.75rem; color: #6b7280; margin-top: 3px; }
+  .rapport-kpis { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 20px; }
+  .rapport-kpi { background: #f0f2f7; border-radius: 8px; padding: 12px; text-align: center; }
+  .rapport-kpi .val { font-size: 1.4rem; font-weight: 700; color: #16a97a; }
+  .rapport-kpi .lbl { font-size: 0.7rem; color: #6b7280; margin-top: 2px; }
+  .rapport-section { font-size: 0.8rem; font-weight: 700; color: #1a1d2e; margin-bottom: 8px;
+    border-left: 3px solid #16a97a; padding-left: 8px; }
+  .rapport-alert { background: rgba(239,68,68,0.07); border: 1px solid rgba(239,68,68,0.2);
+    border-radius: 6px; padding: 9px 12px; font-size: 0.78rem; margin-bottom: 14px; color: #ef4444; }
+  .rapport-table { width: 100%; border-collapse: collapse; font-size: 0.76rem; margin-bottom: 20px; }
+  .rapport-table th { background: #f0f2f7; padding: 7px 10px; text-align: left; font-size: 0.68rem; color: #6b7280; text-transform: uppercase; }
+  .rapport-table td { padding: 7px 10px; border-bottom: 1px solid #e2e6ef; }
+  @media(max-width:700px) { .rapport-kpis { grid-template-columns: 1fr 1fr; } }
+
+  /* ===== PARAMÈTRES LISTES ===== */
+  .param-item { display:flex; align-items:center; gap:8px; background:var(--surface2); border:1px solid var(--border); border-radius:6px; padding:7px 10px; }
+  .param-item-label { flex:1; font-size:0.84rem; color:var(--text); }
+  .param-item-label input { background:transparent; border:none; outline:none; font-size:0.84rem; color:var(--text); font-family:var(--font); width:100%; padding:0; }
+  .param-item-label input:focus { border-bottom:1px solid var(--accent); }
+  .param-edit-btn { background:none; border:none; cursor:pointer; color:var(--text2); font-size:0.8rem; padding:2px 5px; border-radius:4px; transition:color 0.15s; }
+  .param-edit-btn:hover { color:var(--accent); }
+  .param-del-btn { background:none; border:none; cursor:pointer; color:var(--text3); font-size:0.9rem; padding:2px 5px; border-radius:4px; transition:color 0.15s; }
+  .param-del-btn:hover { color:var(--accent3); }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-brand">
+    <span class="dot"></span>
+    GestiDéchets
+  </div>
+  <div class="topbar-right">
+    <span class="site-pill">🏭 VETRA — Bizerte</span>
+    <button class="theme-toggle" onclick="toggleTheme()" id="theme-btn">🌙 Mode sombre</button>
+    <button class="btn btn-secondary btn-sm" onclick="openModal('modal-export')">📤 Export</button>
+  </div>
+</div>
+
+<div class="nav-tabs">
+  <button class="nav-tab active" onclick="showPage('dashboard', this)">📊 Tableau de bord</button>
+  <button class="nav-tab" onclick="showPage('saisie', this)">✏️ Saisie déchets</button>
+  <button class="nav-tab" onclick="showPage('enlevements', this)">🚚 Enlèvements</button>
+  <button class="nav-tab" onclick="showPage('alertes', this)">🔔 Alertes & Seuils</button>
+  <button class="nav-tab" onclick="showPage('qr', this)">📱 QR Zones</button>
+  <button class="nav-tab" onclick="showPage('reporting', this)">📋 Reporting</button>
+  <button class="nav-tab" onclick="showPage('terrain', this)">🟢 Terrain</button>
+  <button class="nav-tab" onclick="showPage('assistant', this)">🤖 Conformité IA</button>
+  <button class="nav-tab" onclick="showPage('parametres', this)">⚙️ Paramètres</button>
+</div>
+
+<div class="main">
+
+  <!-- ===== DASHBOARD ===== -->
+  <div class="page active" id="page-dashboard">
+    <div class="page-header">
+      <h1>Tableau de bord</h1>
+      <p>VETRA — Bizerte &nbsp;·&nbsp; Juin 2025</p>
+    </div>
+
+    <div class="alert-bar" id="alert-bar">
+      <span class="badge">⚠️ 1 alerte</span>
+      <span>Seuil dépassé : <strong>Chutes tissu</strong> — volume actuel 420 kg (seuil 300 kg)</span>
+      <button class="btn btn-sm btn-danger" style="margin-left:auto" onclick="showPage('alertes', document.querySelectorAll('.nav-tab')[3])">Voir</button>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card green">
+        <div class="card-title">Total collecté (mois)</div>
+        <div class="kpi-val green">1 840 <span style="font-size:1rem;font-weight:400">kg</span></div>
+        <div class="kpi-label">VETRA Bizerte</div>
+        <div class="kpi-trend up">↑ +8% vs mois précédent</div>
+      </div>
+      <div class="kpi-card amber">
+        <div class="card-title">Enlèvements planifiés</div>
+        <div class="kpi-val amber">3</div>
+        <div class="kpi-label">dont 1 cette semaine</div>
+        <div class="kpi-trend">Prochain : 14 juin</div>
+      </div>
+      <div class="kpi-card red">
+        <div class="card-title">Alertes actives</div>
+        <div class="kpi-val red">1</div>
+        <div class="kpi-label">seuil dépassé</div>
+        <div class="kpi-trend down">Chutes tissu</div>
+      </div>
+      <div class="kpi-card blue">
+        <div class="card-title">Taux valorisation</div>
+        <div class="kpi-val blue">72<span style="font-size:1rem;font-weight:400">%</span></div>
+        <div class="kpi-label">déchets recyclés / vendus</div>
+        <div class="kpi-trend up">↑ +3 pts</div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="section-header">
+          <div><div class="section-title">Répartition par type</div><div class="section-sub">Mois en cours</div></div>
+        </div>
+        <div class="chart-wrap"><canvas id="chart-types"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="section-header">
+          <div><div class="section-title">Évolution mensuelle (kg)</div><div class="section-sub">6 derniers mois</div></div>
+        </div>
+        <div class="chart-wrap"><canvas id="chart-monthly"></canvas></div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="section-header"><div class="section-title">Volume par zone</div></div>
+        <div class="progress-wrap">
+          <div class="progress-label"><span>Coupe A</span><span>520 kg</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="width:82%;background:var(--accent)"></div></div>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-label"><span>Coupe B</span><span>380 kg</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="width:60%;background:var(--accent4)"></div></div>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-label"><span>Tricotage</span><span>290 kg</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="width:46%;background:var(--accent2)"></div></div>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-label"><span>Finition</span><span>210 kg</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="width:33%;background:#a78bfa"></div></div>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-label"><span>Réception / Autres</span><span>440 kg</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="width:70%;background:var(--text3)"></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-header"><div class="section-title">Dernières saisies</div></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Date</th><th>Type</th><th>Qté</th><th>Zone</th><th>Statut</th></tr></thead>
+            <tbody>
+              <tr><td>10/06</td><td>Chutes tissu</td><td>120 kg</td><td>Coupe A</td><td><span class="pill pill-amber">En attente</span></td></tr>
+              <tr><td>09/06</td><td>Emb. carton</td><td>45 kg</td><td>Réception</td><td><span class="pill pill-green">Enlevé</span></td></tr>
+              <tr><td>09/06</td><td>Plastique</td><td>28 kg</td><td>Finition</td><td><span class="pill pill-red">Alerte</span></td></tr>
+              <tr><td>08/06</td><td>Fil / bobines</td><td>32 kg</td><td>Tricotage</td><td><span class="pill pill-green">Enlevé</span></td></tr>
+              <tr><td>07/06</td><td>DIB</td><td>15 kg</td><td>Maintenance</td><td><span class="pill pill-blue">Planifié</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== SAISIE ===== -->
+  <div class="page" id="page-saisie">
+    <div class="page-header">
+      <h1>Saisie des déchets</h1>
+      <p>VETRA — Bizerte · Enregistrer une nouvelle collecte</p>
+    </div>
+    <div class="card" style="max-width:680px">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Zone / Poste</label>
+          <select id="f-zone">
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Type de déchet</label>
+          <select id="f-type">
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Catégorie</label>
+          <select id="f-cat">
+            <option>Recyclable</option><option>Valorisable (vente)</option>
+            <option>Dangereux</option><option>Non recyclable</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Quantité (kg)</label>
+          <input type="number" id="f-qty" placeholder="ex : 45" min="0" step="0.5"/>
+        </div>
+        <div class="form-group">
+          <label>Date de collecte</label>
+          <input type="date" id="f-date"/>
+        </div>
+        <div class="form-group">
+          <label>Responsable</label>
+          <input type="text" id="f-resp" placeholder="Nom du responsable"/>
+        </div>
+        <div class="form-group span2">
+          <label>Prestataire d'enlèvement</label>
+          <select id="f-prest">
+          </select>
+        </div>
+        <div class="form-group span2">
+          <label>Observations</label>
+          <textarea id="f-obs" placeholder="Remarques éventuelles…"></textarea>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="saveSaisie()">💾 Enregistrer</button>
+        <button class="btn btn-secondary" onclick="resetSaisie()">Effacer</button>
+      </div>
+    </div>
+
+    <div style="margin-top:28px">
+      <div class="section-header">
+        <div class="section-title">Historique des saisies</div>
+        <button class="btn btn-secondary btn-sm" onclick="openModal('modal-export')">📤 Exporter</button>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Date</th><th>Zone</th><th>Type</th><th>Catégorie</th><th>Qté (kg)</th><th>Prestataire</th><th>Statut</th><th></th></tr></thead>
+            <tbody id="saisie-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== ENLÈVEMENTS ===== -->
+  <div class="page" id="page-enlevements">
+    <div class="page-header">
+      <h1>Suivi des enlèvements</h1>
+      <p>VETRA — Bizerte · Planification et traçabilité</p>
+    </div>
+    <div class="grid2" style="margin-bottom:24px">
+      <div class="card">
+        <div class="section-title" style="margin-bottom:16px">Planifier un enlèvement</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Prestataire</label>
+            <select id="e-prest">
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Date planifiée</label>
+            <input type="date" id="e-date"/>
+          </div>
+          <div class="form-group">
+            <label>Qté estimée (kg)</label>
+            <input type="number" id="e-qty" placeholder="ex : 200"/>
+          </div>
+          <div class="form-group">
+            <label>Types concernés</label>
+            <input type="text" id="e-types" placeholder="ex : Chutes tissu, Carton"/>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="saveEnlevement()">Planifier</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="section-title" style="margin-bottom:12px">Prochains enlèvements</div>
+        <div id="timeline-list">
+          <div class="timeline-item">
+            <div class="timeline-dot" style="background:var(--accent)"></div>
+            <div><div class="tl-title">EcoRecycling TN</div><div class="tl-sub">14 juin 2025 · ~250 kg · Chutes tissu, Carton</div></div>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-dot" style="background:var(--accent4)"></div>
+            <div><div class="tl-title">Valori-Tex</div><div class="tl-sub">22 juin 2025 · ~120 kg · Fil/bobines</div></div>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-dot" style="background:var(--accent2)"></div>
+            <div><div class="tl-title">Proprete+ Bizerte</div><div class="tl-sub">28 juin 2025 · ~80 kg · DIB, Plastique</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-title" style="margin-bottom:14px">Historique des enlèvements</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Prestataire</th><th>Types</th><th>Qté réelle</th><th>Bon enlèv.</th><th>Statut</th></tr></thead>
+          <tbody>
+            <tr><td>05/06/25</td><td>EcoRecycling TN</td><td>Chutes tissu, Carton</td><td>230 kg</td><td>BL-2025-041</td><td><span class="pill pill-green">Confirmé</span></td></tr>
+            <tr><td>20/05/25</td><td>Proprete+ Bizerte</td><td>DIB, Plastique</td><td>60 kg</td><td>BL-2025-033</td><td><span class="pill pill-amber">En attente BL</span></td></tr>
+            <tr><td>05/05/25</td><td>Valori-Tex</td><td>Fil / bobines</td><td>95 kg</td><td>BL-2025-028</td><td><span class="pill pill-green">Confirmé</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== ALERTES ===== -->
+  <div class="page" id="page-alertes">
+    <div class="page-header">
+      <h1>Alertes & Seuils</h1>
+      <p>VETRA — Bizerte · Configurez les seuils par type de déchet</p>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <div class="section-title" style="margin-bottom:14px">🔴 Alertes actives</div>
+        <div class="seuil-row">
+          <div style="flex:1">
+            <div style="font-size:0.85rem;font-weight:600;color:var(--accent3)">⚠️ Chutes tissu — Coupe A</div>
+            <div style="font-size:0.75rem;color:var(--text2)">Seuil 300 kg · Volume actuel : 420 kg</div>
+          </div>
+          <span class="pill pill-red">+40%</span>
+        </div>
+        <div style="margin-top:14px;font-size:0.8rem;color:var(--text2)">✅ Tous les autres seuils sont dans la norme</div>
+      </div>
+      <div class="card">
+        <div class="section-title" style="margin-bottom:14px">Configurer un seuil</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Type de déchet</label>
+            <select id="s-type">
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Seuil (kg)</label>
+            <input type="number" id="s-val" placeholder="ex : 300"/>
+          </div>
+          <div class="form-group span2">
+            <label>Période</label>
+            <select id="s-period">
+              <option>Par semaine</option><option>Par mois</option><option>Par trimestre</option>
+            </select>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="saveSeuil()">Enregistrer</button>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:0">
+      <div class="section-title" style="margin-bottom:14px">Seuils configurés</div>
+      <div class="table-wrap">
+        <table id="seuils-table">
+          <thead><tr><th>Type</th><th>Seuil (kg)</th><th>Période</th><th>Volume actuel</th><th>Statut</th><th></th></tr></thead>
+          <tbody>
+            <tr><td>Chutes tissu</td><td>300 kg</td><td>Par mois</td><td>420 kg</td><td><span class="pill pill-red">Dépassé</span></td><td><button class="btn btn-sm btn-danger" onclick="this.closest('tr').remove()">Suppr.</button></td></tr>
+            <tr><td>Huile usagée</td><td>20 kg</td><td>Par mois</td><td>12 kg</td><td><span class="pill pill-green">OK</span></td><td><button class="btn btn-sm btn-danger" onclick="this.closest('tr').remove()">Suppr.</button></td></tr>
+            <tr><td>DIB</td><td>100 kg</td><td>Par trimestre</td><td>45 kg</td><td><span class="pill pill-green">OK</span></td><td><button class="btn btn-sm btn-danger" onclick="this.closest('tr').remove()">Suppr.</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== REPORTING ===== -->
+  <div class="page" id="page-reporting">
+    <div class="page-header">
+      <h1>📊 Reporting avancé</h1>
+      <p>VETRA — Bizerte · Rapport mensuel & objectif de réduction annuel</p>
+    </div>
+
+    <!-- Objectif annuel -->
+    <div class="grid2" style="margin-bottom:24px">
+      <div class="card">
+        <div class="section-title" style="margin-bottom:6px">🎯 Objectif de réduction annuel</div>
+        <div style="font-size:0.77rem;color:var(--text2);margin-bottom:16px">Déchets non recyclables — Cible définie par la direction</div>
+        <div class="gauge-wrap">
+          <svg class="gauge-svg" viewBox="0 0 180 100">
+            <path d="M 20 90 A 70 70 0 0 1 160 90" fill="none" stroke="var(--surface2)" stroke-width="14" stroke-linecap="round"/>
+            <path id="gauge-arc" d="M 20 90 A 70 70 0 0 1 160 90" fill="none" stroke="var(--accent)" stroke-width="14" stroke-linecap="round" stroke-dasharray="220" stroke-dashoffset="77"/>
+            <text x="90" y="88" text-anchor="middle" font-size="22" font-weight="700" fill="var(--accent)" id="gauge-pct-text">65%</text>
+            <text x="90" y="102" text-anchor="middle" font-size="10" fill="var(--text2)">atteint</text>
+          </svg>
+          <div class="gauge-sub">Réduction des déchets non recyclables<br><strong>Objectif : <span id="obj-target-display">-15%</span> d'ici fin 2025</strong></div>
+        </div>
+        <div style="margin-top:16px">
+          <div class="progress-label"><span style="font-size:0.75rem;color:var(--text2)">Non recyclables : 208 kg ce mois (vs 320 kg base)</span><span class="pill pill-green">-35%</span></div>
+          <div style="font-size:0.75rem;color:var(--text2);margin-top:4px">Objectif annuel en bonne voie ✅ — continuez les efforts !</div>
+        </div>
+        <div style="margin-top:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <label style="font-size:0.77rem;white-space:nowrap">Modifier l'objectif :</label>
+          <input type="number" id="obj-target" value="15" min="1" max="50" style="width:70px" placeholder="15"/>
+          <span style="font-size:0.77rem;color:var(--text2)">% de réduction</span>
+          <button class="btn btn-primary btn-sm" onclick="updateObjectif()">Appliquer</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title" style="margin-bottom:14px">📈 Évolution des non-recyclables</div>
+        <div class="chart-wrap"><canvas id="chart-nonrecyclable"></canvas></div>
+        <div style="margin-top:10px;font-size:0.75rem;color:var(--text2)">
+          La ligne rouge pointillée représente votre objectif de réduction cumulé.
+        </div>
+      </div>
+    </div>
+
+    <!-- Rapport PDF -->
+    <div class="card" style="margin-bottom:24px">
+      <div class="section-header">
+        <div>
+          <div class="section-title">📄 Rapport mensuel auto-généré</div>
+          <div class="section-sub">Résumé prêt à envoyer à la direction — Juin 2025</div>
+        </div>
+        <button class="btn btn-primary" onclick="printRapport()">🖨️ Imprimer / Enregistrer PDF</button>
+      </div>
+
+      <div class="rapport-preview" id="rapport-content">
+        <div class="rapport-header">
+          <div>
+            <div class="rapport-title">GestiDéchets — Rapport mensuel</div>
+            <div class="rapport-sub">VETRA — Bizerte &nbsp;·&nbsp; Juin 2025 &nbsp;·&nbsp; Confidentiel</div>
+          </div>
+          <div style="text-align:right;font-size:0.72rem;color:#6b7280">
+            Généré automatiquement<br>GestiDéchets v2.0
+          </div>
+        </div>
+
+        <div class="rapport-kpis">
+          <div class="rapport-kpi"><div class="val">1 840 kg</div><div class="lbl">Total collecté</div></div>
+          <div class="rapport-kpi"><div class="val">72%</div><div class="lbl">Taux valorisation</div></div>
+          <div class="rapport-kpi"><div class="val">1</div><div class="lbl">Alerte active</div></div>
+          <div class="rapport-kpi"><div class="val">-35%</div><div class="lbl">Non recyclables</div></div>
+        </div>
+
+        <div class="rapport-alert">⚠️ Alerte seuil — Chutes tissu (Coupe A) : 420 kg / seuil 300 kg. Action requise : planifier un enlèvement prioritaire avec EcoRecycling TN.</div>
+
+        <div class="rapport-section">Répartition par type de déchet</div>
+        <table class="rapport-table">
+          <thead><tr><th>Type</th><th>Catégorie</th><th>Quantité (kg)</th><th>% du total</th><th>Statut</th></tr></thead>
+          <tbody>
+            <tr><td>Chutes tissu</td><td>Recyclable</td><td>680 kg</td><td>37%</td><td style="color:#f59e0b">⚠️ Seuil dépassé</td></tr>
+            <tr><td>Fil / bobines</td><td>Valorisable</td><td>290 kg</td><td>16%</td><td style="color:#16a97a">✅ OK</td></tr>
+            <tr><td>Emb. carton</td><td>Recyclable</td><td>250 kg</td><td>14%</td><td style="color:#16a97a">✅ OK</td></tr>
+            <tr><td>Plastique</td><td>Non recyclable</td><td>180 kg</td><td>10%</td><td style="color:#ef4444">⬆️ Surveiller</td></tr>
+            <tr><td>DIB</td><td>Non recyclable</td><td>120 kg</td><td>7%</td><td style="color:#16a97a">✅ OK</td></tr>
+            <tr><td>Autres</td><td>Mixte</td><td>320 kg</td><td>17%</td><td style="color:#16a97a">✅ OK</td></tr>
+          </tbody>
+        </table>
+
+        <div class="rapport-section">Enlèvements du mois</div>
+        <table class="rapport-table">
+          <thead><tr><th>Date</th><th>Prestataire</th><th>Quantité</th><th>Statut</th></tr></thead>
+          <tbody>
+            <tr><td>05/06/25</td><td>EcoRecycling TN</td><td>230 kg</td><td style="color:#16a97a">Confirmé</td></tr>
+            <tr><td>20/05/25</td><td>Proprete+ Bizerte</td><td>60 kg</td><td style="color:#f59e0b">En attente BL</td></tr>
+            <tr><td>05/05/25</td><td>Valori-Tex</td><td>95 kg</td><td style="color:#16a97a">Confirmé</td></tr>
+          </tbody>
+        </table>
+
+        <div class="rapport-section">Recommandations</div>
+        <ul style="padding-left:16px;font-size:0.8rem;color:#1a1d2e;line-height:1.8">
+          <li>Planifier un enlèvement urgent pour les chutes tissu (Coupe A) — seuil dépassé de +40%</li>
+          <li>Le taux de valorisation (72%) est en progression. Objectif : atteindre 75% d'ici fin T3.</li>
+          <li>Objectif annuel -15% non recyclables : en avance sur le calendrier (-35% atteint à mi-année).</li>
+          <li>Vérifier la conformité ISO 14001 sur la gestion des huiles usagées (prochaine revue : Q3).</li>
+        </ul>
+
+        <div style="margin-top:20px;padding-top:14px;border-top:1px solid #e2e6ef;font-size:0.7rem;color:#adb5c7;text-align:center">
+          Document généré par GestiDéchets · VETRA Bizerte · Confidentiel — usage interne
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== TERRAIN ===== -->
+  <div class="page" id="page-terrain">
+    <div class="page-header">
+      <h1>🟢 Mode terrain</h1>
+      <p>VETRA — Bizerte · Saisie rapide opérateur</p>
+    </div>
+    <div class="terrain-wrap">
+      <div class="card" style="padding:24px">
+        <div style="text-align:center;margin-bottom:20px">
+          <div style="font-size:1rem;font-weight:700;color:var(--text2)">Saisie rapide — 3 champs</div>
+        </div>
+
+        <div class="terrain-big-field">
+          <label>📍 Zone</label>
+          <select id="t-zone">
+          </select>
+        </div>
+
+        <div class="terrain-big-field">
+          <label>♻️ Type de déchet</label>
+          <select id="t-type">
+          </select>
+        </div>
+
+        <div class="terrain-big-field">
+          <label>⚖️ Quantité (kg)</label>
+          <input type="number" id="t-qty" placeholder="0" min="0" step="0.5" style="font-size:1.8rem;text-align:center;font-weight:700"/>
+        </div>
+
+        <div class="terrain-big-field">
+          <label>📷 Photo du déchet (optionnel)</label>
+          <label class="photo-label" for="t-photo">
+            <input type="file" id="t-photo" accept="image/*" capture="environment" onchange="previewPhoto(this)"/>
+            📷 Prendre une photo / Choisir un fichier
+          </label>
+          <img id="photo-preview-img" class="photo-preview" alt="Aperçu photo"/>
+          <div id="photo-filename" style="font-size:0.75rem;color:var(--accent);margin-top:4px;display:none"></div>
+        </div>
+
+        <button class="btn-terrain" onclick="saveTerrainSaisie()">
+          ✅ ENREGISTRER
+        </button>
+
+        <div id="terrain-confirm" style="display:none;margin-top:14px;background:rgba(22,169,122,0.1);border:1px solid rgba(22,169,122,0.3);border-radius:8px;padding:12px;text-align:center;font-weight:700;color:var(--accent)">
+          ✅ Saisie enregistrée !
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:20px">
+        <div class="section-title" style="margin-bottom:12px">Dernières saisies terrain</div>
+        <div id="terrain-history" style="font-size:0.82rem;color:var(--text2)">Aucune saisie terrain pour l'instant.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== ASSISTANT CONFORMITE IA ===== -->
+  <div class="page" id="page-assistant">
+    <div class="page-header">
+      <h1>🤖 Assistant conformité IA</h1>
+      <p>VETRA — Bizerte · Analysez vos données et vérifiez la conformité ISO 14001 / 45001</p>
+    </div>
+    <div class="grid2">
+      <div class="card" style="grid-column:1/-1;max-width:800px">
+        <div class="section-title" style="margin-bottom:6px">Questions suggérées</div>
+        <div class="ai-suggestions">
+          <span class="ai-chip" onclick="askAI(this.textContent)">Sommes-nous conformes sur la gestion des huiles usagées ?</span>
+          <span class="ai-chip" onclick="askAI(this.textContent)">Quelles exigences ISO 14001 s'appliquent à nos chutes tissu ?</span>
+          <span class="ai-chip" onclick="askAI(this.textContent)">Notre taux de valorisation (72%) est-il satisfaisant ?</span>
+          <span class="ai-chip" onclick="askAI(this.textContent)">Quels risques en cas de dépassement du seuil plastique ?</span>
+          <span class="ai-chip" onclick="askAI(this.textContent)">Comment améliorer notre score de réduction des non-recyclables ?</span>
+        </div>
+
+        <div class="ai-chat" id="ai-chat">
+          <div class="ai-bubble ai">
+            👋 Bonjour ! Je suis votre assistant conformité ISO pour VETRA Bizerte.<br><br>
+            Je connais vos données actuelles : <strong>1 840 kg collectés ce mois</strong>, taux de valorisation <strong>72%</strong>, 
+            1 alerte active (chutes tissu dépassée de +40%), et votre objectif de réduction annuel de -15% sur les non-recyclables.<br><br>
+            Posez-moi une question sur votre conformité ISO 14001, vos déchets dangereux, ou vos performances environnementales.
+          </div>
+        </div>
+
+        <div class="ai-input-row">
+          <input type="text" id="ai-question" placeholder="Ex : Sommes-nous conformes sur les néons usagés ?" 
+            onkeydown="if(event.key==='Enter') sendAI()"/>
+          <button class="btn btn-primary" onclick="sendAI()">Envoyer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="page" id="page-qr">
+    <div class="page-header">
+      <h1>QR Codes par Zone</h1>
+      <p>VETRA — Bizerte · Un QR unique par poste pour saisie rapide</p>
+    </div>
+    <div class="card" style="margin-bottom:20px;max-width:520px">
+      <div class="section-title" style="margin-bottom:14px">Créer un QR code</div>
+      <div class="form-grid cols3">
+        <div class="form-group" style="grid-column:span 2">
+          <label>Nom de la zone / poste</label>
+          <input type="text" id="qr-zone" placeholder="ex : Coupe A"/>
+        </div>
+        <div class="form-group" style="justify-content:flex-end">
+          <label>&nbsp;</label>
+          <button class="btn btn-primary" onclick="generateQR()">Générer</button>
+        </div>
+      </div>
+    </div>
+    <div class="qr-grid" id="qr-grid"></div>
+  </div>
+
+  <!-- ===== PARAMÈTRES ===== -->
+  <div class="page" id="page-parametres">
+    <div class="page-header">
+      <h1>⚙️ Paramètres des listes</h1>
+      <p>VETRA — Bizerte · Gérez les listes déroulantes utilisées dans toute l'application</p>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:24px">
+
+      <!-- PRESTATAIRES -->
+      <div class="card">
+        <div class="section-header">
+          <div>
+            <div class="section-title">🚚 Prestataires</div>
+            <div class="section-sub">Utilisés dans : Saisie, Enlèvements, Modal édition</div>
+          </div>
+        </div>
+        <div style="margin-bottom:14px">
+          <div id="list-prestataires" style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px"></div>
+          <div style="display:flex;gap:8px">
+            <input type="text" id="new-prestataire" placeholder="Nouveau prestataire…" style="flex:1"/>
+            <button class="btn btn-primary btn-sm" onclick="addItem('prestataires','new-prestataire')">+ Ajouter</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ZONES -->
+      <div class="card">
+        <div class="section-header">
+          <div>
+            <div class="section-title">📍 Zones / Postes</div>
+            <div class="section-sub">Utilisées dans : Saisie, Terrain, QR Zones, Modal édition</div>
+          </div>
+        </div>
+        <div style="margin-bottom:14px">
+          <div id="list-zones" style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px"></div>
+          <div style="display:flex;gap:8px">
+            <input type="text" id="new-zone" placeholder="Nouvelle zone…" style="flex:1"/>
+            <button class="btn btn-primary btn-sm" onclick="addItem('zones','new-zone')">+ Ajouter</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TYPES DE DÉCHETS -->
+      <div class="card">
+        <div class="section-header">
+          <div>
+            <div class="section-title">♻️ Types de déchets</div>
+            <div class="section-sub">Utilisés dans : Saisie, Terrain, Alertes, Modal édition</div>
+          </div>
+        </div>
+        <div style="margin-bottom:14px">
+          <div id="list-types" style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px"></div>
+          <div style="display:flex;gap:8px">
+            <input type="text" id="new-type" placeholder="Nouveau type de déchet…" style="flex:1"/>
+            <button class="btn btn-primary btn-sm" onclick="addItem('types','new-type')">+ Ajouter</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="card" style="margin-top:24px;background:rgba(22,169,122,0.04);border-color:rgba(22,169,122,0.2)">
+      <div style="display:flex;align-items:center;gap:10px;font-size:0.83rem;color:var(--text2)">
+        <span style="font-size:1.2rem">💡</span>
+        <span>Les modifications sont enregistrées automatiquement et appliquées immédiatement dans toutes les listes déroulantes de l'application.</span>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- MODAL EDIT SAISIE -->
+<div class="modal-overlay" id="modal-edit">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-edit')">✕</button>
+    <div class="modal-title">✏️ Modifier la saisie</div>
+    <input type="hidden" id="edit-id"/>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Zone / Poste</label>
+        <select id="edit-zone">
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Type de déchet</label>
+        <select id="edit-type">
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Catégorie</label>
+        <select id="edit-cat">
+          <option>Recyclable</option><option>Valorisable (vente)</option>
+          <option>Dangereux</option><option>Non recyclable</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Quantité (kg)</label>
+        <input type="number" id="edit-qty" min="0" step="0.5"/>
+      </div>
+      <div class="form-group">
+        <label>Date de collecte</label>
+        <input type="date" id="edit-date"/>
+      </div>
+      <div class="form-group">
+        <label>Responsable</label>
+        <input type="text" id="edit-resp" placeholder="Nom du responsable"/>
+      </div>
+      <div class="form-group span2">
+        <label>Prestataire</label>
+        <select id="edit-prest">
+        </select>
+      </div>
+      <div class="form-group span2">
+        <label>Statut</label>
+        <select id="edit-statut">
+          <option>En attente</option><option>Planifié</option><option>Enlevé</option><option>Alerte</option>
+        </select>
+      </div>
+      <div class="form-group span2">
+        <label>Observations</label>
+        <textarea id="edit-obs" placeholder="Remarques…"></textarea>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="saveEdit()">💾 Enregistrer</button>
+      <button class="btn btn-secondary" onclick="closeModal('modal-edit')">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EXPORT -->
+<div class="modal-overlay" id="modal-export">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-export')">✕</button>
+    <div class="modal-title">📤 Exporter les données</div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="form-group">
+        <label>Période</label>
+        <select><option>Mois en cours</option><option>Mois précédent</option><option>Trimestre</option><option>Toutes les données</option></select>
+      </div>
+      <div class="form-group">
+        <label>Format</label>
+        <select id="export-fmt"><option>CSV (Excel)</option><option>PDF (impression)</option><option>JSON</option></select>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="doExport()">Télécharger</button>
+      <button class="btn btn-secondary" onclick="closeModal('modal-export')">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== ÉTAT =====
+const defaultSaisies = [
+  {id:1,date:'2025-06-10',zone:'Coupe A',type:'Chutes tissu',cat:'Recyclable',qty:120,resp:'',prest:'EcoRecycling TN',obs:'',statut:'En attente'},
+  {id:2,date:'2025-06-09',zone:'Réception',type:'Emb. carton',cat:'Recyclable',qty:45,resp:'',prest:'EcoRecycling TN',obs:'',statut:'Enlevé'},
+  {id:3,date:'2025-06-09',zone:'Finition',type:'Plastique',cat:'Non recyclable',qty:28,resp:'',prest:'—',obs:'',statut:'Alerte'},
+  {id:4,date:'2025-06-08',zone:'Tricotage',type:'Fil / bobines',cat:'Valorisable (vente)',qty:32,resp:'',prest:'Valori-Tex',obs:'',statut:'Enlevé'},
+];
+// Merge stored saisies with defaults — all in one editable list
+let saisies = (function() {
+  const stored = JSON.parse(localStorage.getItem('gd_saisies') || 'null');
+  if (stored && stored.length > 0) return stored;
+  // First load: seed with defaults
+  return JSON.parse(JSON.stringify(defaultSaisies));
+})();
+function persistSaisies() { localStorage.setItem('gd_saisies', JSON.stringify(saisies)); }
+let qrZones = JSON.parse(localStorage.getItem('gd_qr') || JSON.stringify([
+  {zone:'Coupe A'},{zone:'Coupe B'},{zone:'Tricotage'},
+  {zone:'Finition'},{zone:'Réception'},{zone:'Maintenance'}
+]));
+
+// ===== LISTES DYNAMIQUES =====
+const defaultLists = {
+  prestataires: ['EcoRecycling TN', 'Proprete+ Bizerte', 'Valori-Tex', 'Autre'],
+  zones: ['Coupe A', 'Coupe B', 'Tricotage', 'Finition', 'Réception', 'Maintenance', 'Expédition'],
+  types: ['Chutes tissu', 'Fil / bobines', 'Emballage carton', 'Emballage plastique', 'DIB', 'Huile usagée', 'Néon / éclairage', 'Déchets alimentaires', 'Autre']
+};
+let lists = {
+  prestataires: JSON.parse(localStorage.getItem('gd_prestataires') || JSON.stringify(defaultLists.prestataires)),
+  zones: JSON.parse(localStorage.getItem('gd_zones') || JSON.stringify(defaultLists.zones)),
+  types: JSON.parse(localStorage.getItem('gd_types') || JSON.stringify(defaultLists.types))
+};
+function persistList(key) { localStorage.setItem('gd_' + key, JSON.stringify(lists[key])); }
+
+// Populate a <select> element from a list key, preserving current selection
+function populateSelect(selId, key, extra) {
+  const sel = document.getElementById(selId);
+  if (!sel) return;
+  const cur = sel.value;
+  sel.innerHTML = '';
+  if (extra) {
+    const opt = document.createElement('option');
+    opt.value = extra; opt.textContent = extra;
+    sel.appendChild(opt);
+  }
+  lists[key].forEach(v => {
+    const opt = document.createElement('option');
+    opt.value = v; opt.textContent = v;
+    sel.appendChild(opt);
+  });
+  // Restore selection if still present
+  if (cur) { sel.value = cur; if (!sel.value && sel.options.length) sel.value = sel.options[0].value; }
+}
+
+// Refresh all selects that use a given list
+function refreshAllSelects(key) {
+  if (key === 'prestataires') {
+    populateSelect('f-prest', 'prestataires', '— Aucun (en attente) —');
+    populateSelect('e-prest', 'prestataires');
+    populateSelect('edit-prest', 'prestataires', '— Aucun (en attente) —');
+  }
+  if (key === 'zones') {
+    populateSelect('f-zone', 'zones');
+    populateSelect('t-zone', 'zones');
+    populateSelect('edit-zone', 'zones');
+  }
+  if (key === 'types') {
+    populateSelect('f-type', 'types');
+    populateSelect('t-type', 'types');
+    populateSelect('edit-type', 'types');
+    populateSelect('s-type', 'types');
+  }
+}
+
+function initAllSelects() {
+  refreshAllSelects('prestataires');
+  refreshAllSelects('zones');
+  refreshAllSelects('types');
+}
+
+// ===== SETTINGS PAGE RENDER =====
+function renderParamList(key) {
+  const el = document.getElementById('list-' + key);
+  if (!el) return;
+  el.innerHTML = lists[key].map((item, i) => `
+    <div class="param-item" id="pitem-${key}-${i}">
+      <span class="param-item-label" id="plabel-${key}-${i}">${item}</span>
+      <button class="param-edit-btn" title="Renommer" onclick="startEditItem('${key}',${i})">✏️</button>
+      <button class="param-del-btn" title="Supprimer" onclick="deleteItem('${key}',${i})">✕</button>
+    </div>`).join('');
+}
+function renderAllParamLists() {
+  renderParamList('prestataires');
+  renderParamList('zones');
+  renderParamList('types');
+}
+
+function addItem(key, inputId) {
+  const input = document.getElementById(inputId);
+  const val = input.value.trim();
+  if (!val) { showToast('⚠️ Entrez un nom'); return; }
+  if (lists[key].includes(val)) { showToast('⚠️ Déjà dans la liste'); return; }
+  lists[key].push(val);
+  persistList(key);
+  input.value = '';
+  renderParamList(key);
+  refreshAllSelects(key);
+  showToast('✅ Ajouté : ' + val);
+}
+
+function deleteItem(key, idx) {
+  const val = lists[key][idx];
+  if (!confirm(`Supprimer "${val}" de la liste ?`)) return;
+  lists[key].splice(idx, 1);
+  persistList(key);
+  renderParamList(key);
+  refreshAllSelects(key);
+  showToast('🗑️ Supprimé : ' + val);
+}
+
+function startEditItem(key, idx) {
+  const labelEl = document.getElementById(`plabel-${key}-${idx}`);
+  const oldVal = lists[key][idx];
+  labelEl.innerHTML = `<input type="text" value="${oldVal}" 
+    onblur="finishEditItem('${key}',${idx},this.value)"
+    onkeydown="if(event.key==='Enter')this.blur();if(event.key==='Escape'){this.value='${oldVal}';this.blur();}"
+    style="width:100%"/>`;
+  labelEl.querySelector('input').focus();
+  labelEl.querySelector('input').select();
+}
+
+function finishEditItem(key, idx, newVal) {
+  newVal = newVal.trim();
+  const oldVal = lists[key][idx];
+  if (!newVal || newVal === oldVal) { renderParamList(key); return; }
+  if (lists[key].includes(newVal)) { showToast('⚠️ Nom déjà utilisé'); renderParamList(key); return; }
+  lists[key][idx] = newVal;
+  persistList(key);
+  renderParamList(key);
+  refreshAllSelects(key);
+  showToast('✅ Renommé : ' + newVal);
+}
+
+// ===== THÈME =====
+function toggleTheme() {
+  const html = document.documentElement;
+  const dark = html.getAttribute('data-theme') === 'dark';
+  html.setAttribute('data-theme', dark ? 'light' : 'dark');
+  document.getElementById('theme-btn').textContent = dark ? '🌙 Mode sombre' : '☀️ Mode clair';
+  localStorage.setItem('gd_theme', dark ? 'light' : 'dark');
+  // Redraw charts for dark/light grid
+  initCharts(true);
+}
+(function() {
+  const saved = localStorage.getItem('gd_theme') || 'light';
+  document.documentElement.setAttribute('data-theme', saved);
+  document.getElementById('theme-btn').textContent = saved === 'dark' ? '☀️ Mode clair' : '🌙 Mode sombre';
+})();
+
+// ===== NAVIGATION =====
+// showPage is defined after feature functions below
+
+// ===== DATE PAR DÉFAUT =====
+function setDefaultDate() {
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('f-date').value = today;
+  document.getElementById('e-date').value = today;
+}
+setDefaultDate();
+
+// ===== SAISIE =====
+function saveSaisie() {
+  const qty = parseFloat(document.getElementById('f-qty').value);
+  if (!qty || qty <= 0) { showToast('⚠️ Entrez une quantité valide'); return; }
+  saisies.unshift({
+    id: Date.now(),
+    date: document.getElementById('f-date').value,
+    zone: document.getElementById('f-zone').value,
+    type: document.getElementById('f-type').value,
+    cat: document.getElementById('f-cat').value,
+    qty, resp: document.getElementById('f-resp').value,
+    prest: document.getElementById('f-prest').value,
+    obs: document.getElementById('f-obs').value,
+    statut: 'En attente'
+  });
+  persistSaisies();
+  renderSaisieTable();
+  resetSaisie();
+  showToast('✅ Saisie enregistrée');
+}
+function resetSaisie() {
+  ['f-qty','f-resp','f-obs'].forEach(id => document.getElementById(id).value = '');
+  setDefaultDate();
+}
+function renderSaisieTable() {
+  document.getElementById('saisie-table').innerHTML = saisies.map(e => {
+    const pc = e.statut==='Enlevé'?'pill-green':e.statut==='Alerte'?'pill-red':e.statut==='Planifié'?'pill-blue':'pill-amber';
+    const d = e.date ? e.date.split('-').reverse().join('/') : '—';
+    return `<tr>
+      <td>${d}</td>
+      <td>${e.zone}</td>
+      <td>${e.type}</td>
+      <td>${e.cat}</td>
+      <td>${e.qty} kg</td>
+      <td>${e.prest||'—'}</td>
+      <td><span class="pill ${pc}">${e.statut}</span></td>
+      <td><div class="actions-cell">
+        <button class="btn btn-sm btn-edit" onclick="openEdit(${e.id})">✏️</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteSaisie(${e.id})">✕</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+function deleteSaisie(id) {
+  if (!confirm('Supprimer cette saisie ?')) return;
+  saisies = saisies.filter(s => s.id !== id);
+  persistSaisies();
+  renderSaisieTable();
+  showToast('🗑️ Saisie supprimée');
+}
+function openEdit(id) {
+  const e = saisies.find(s => s.id === id);
+  if (!e) return;
+  document.getElementById('edit-id').value = id;
+  document.getElementById('edit-date').value = e.date || '';
+  setSelectVal('edit-zone', e.zone);
+  setSelectVal('edit-type', e.type);
+  setSelectVal('edit-cat', e.cat);
+  document.getElementById('edit-qty').value = e.qty;
+  document.getElementById('edit-resp').value = e.resp || '';
+  setSelectVal('edit-prest', e.prest);
+  setSelectVal('edit-statut', e.statut);
+  document.getElementById('edit-obs').value = e.obs || '';
+  openModal('modal-edit');
+}
+function setSelectVal(selId, val) {
+  const sel = document.getElementById(selId);
+  // Try to select existing option, else add it
+  let found = false;
+  for (let o of sel.options) { if (o.value === val || o.text === val) { sel.value = o.value; found = true; break; } }
+  if (!found && val) {
+    const opt = document.createElement('option');
+    opt.value = val; opt.text = val; sel.appendChild(opt); sel.value = val;
+  }
+}
+function saveEdit() {
+  const id = parseInt(document.getElementById('edit-id').value);
+  const qty = parseFloat(document.getElementById('edit-qty').value);
+  if (!qty || qty <= 0) { showToast('⚠️ Quantité invalide'); return; }
+  const idx = saisies.findIndex(s => s.id === id);
+  if (idx === -1) return;
+  saisies[idx] = {
+    ...saisies[idx],
+    date: document.getElementById('edit-date').value,
+    zone: document.getElementById('edit-zone').value,
+    type: document.getElementById('edit-type').value,
+    cat: document.getElementById('edit-cat').value,
+    qty,
+    resp: document.getElementById('edit-resp').value,
+    prest: document.getElementById('edit-prest').value,
+    statut: document.getElementById('edit-statut').value,
+    obs: document.getElementById('edit-obs').value,
+  };
+  persistSaisies();
+  renderSaisieTable();
+  closeModal('modal-edit');
+  showToast('✅ Saisie mise à jour');
+}
+
+// ===== ENLÈVEMENTS =====
+function saveEnlevement() {
+  const tl = document.getElementById('timeline-list');
+  const d = document.getElementById('e-date').value.split('-').reverse().join('/');
+  const div = document.createElement('div');
+  div.className = 'timeline-item';
+  div.innerHTML = `<div class="timeline-dot" style="background:var(--accent)"></div>
+    <div><div class="tl-title">${document.getElementById('e-prest').value}</div>
+    <div class="tl-sub">${d} · ~${document.getElementById('e-qty').value} kg · ${document.getElementById('e-types').value}</div></div>`;
+  tl.prepend(div);
+  showToast('✅ Enlèvement planifié');
+}
+
+// ===== SEUILS =====
+function saveSeuil() {
+  const tbody = document.querySelector('#seuils-table tbody');
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td>${document.getElementById('s-type').value}</td>
+    <td>${document.getElementById('s-val').value} kg</td>
+    <td>${document.getElementById('s-period').value}</td>
+    <td>—</td><td><span class="pill pill-green">OK</span></td>
+    <td><button class="btn btn-sm btn-danger" onclick="this.closest('tr').remove()">Suppr.</button></td>`;
+  tbody.appendChild(tr);
+  showToast('✅ Seuil enregistré');
+}
+
+// ===== QR CODES =====
+function getBaseUrl() {
+  // Returns current page URL without query params — used as base for QR links
+  return window.location.href.split('?')[0];
+}
+
+function generateQR() {
+  const zone = document.getElementById('qr-zone').value.trim();
+  if (!zone) { showToast('Entrez un nom de zone'); return; }
+  if (qrZones.find(q => q.zone === zone)) { showToast('⚠️ Zone déjà existante'); return; }
+  qrZones.push({zone});
+  localStorage.setItem('gd_qr', JSON.stringify(qrZones));
+  renderQRGrid();
+  document.getElementById('qr-zone').value = '';
+  showToast('✅ QR code généré — ' + zone);
+}
+
+function renderQRGrid() {
+  const grid = document.getElementById('qr-grid');
+  grid.innerHTML = '';
+  qrZones.forEach((q, i) => {
+    const card = document.createElement('div');
+    card.className = 'qr-card';
+    card.innerHTML = `
+      <div class="qr-icon" id="qr-canvas-${i}"></div>
+      <div class="qr-card-name">${q.zone}</div>
+      <div class="qr-card-sub">VETRA — Bizerte</div>
+      <button class="qr-print-btn" onclick="event.stopPropagation();printQRSheet(${i})">🖨️ Imprimer la fiche</button>
+    `;
+    card.addEventListener('click', () => {
+      showToast('📱 Scan → Mode terrain : ' + q.zone);
+    });
+    grid.appendChild(card);
+
+    // Generate real QR code
+    const url = getBaseUrl() + '?zone=' + encodeURIComponent(q.zone);
+    try {
+      new QRCode(document.getElementById('qr-canvas-' + i), {
+        text: url,
+        width: 76,
+        height: 76,
+        colorDark: '#1a1d2e',
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    } catch(e) {
+      document.getElementById('qr-canvas-' + i).innerHTML = '<span style="font-size:0.65rem;color:#ef4444">Erreur QR</span>';
+    }
+  });
+}
+
+function printQRSheet(idx) {
+  const q = qrZones[idx];
+  const url = getBaseUrl() + '?zone=' + encodeURIComponent(q.zone);
+
+  // Render QR to canvas then export as data URL for print
+  const tmp = document.createElement('div');
+  tmp.style.position = 'absolute'; tmp.style.left = '-9999px';
+  document.body.appendChild(tmp);
+  try {
+    const qr = new QRCode(tmp, {
+      text: url, width: 200, height: 200,
+      colorDark: '#1a1d2e', colorLight: '#ffffff',
+      correctLevel: QRCode.CorrectLevel.M
+    });
+    setTimeout(() => {
+      const canvas = tmp.querySelector('canvas');
+      const imgData = canvas ? canvas.toDataURL('image/png') : '';
+      document.body.removeChild(tmp);
+      const win = window.open('', '_blank');
+      win.document.write(`<!DOCTYPE html><html><head>
+        <meta charset="UTF-8"/>
+        <title>QR — ${q.zone} — VETRA Bizerte</title>
+        <style>
+          * { box-sizing: border-box; margin: 0; padding: 0; }
+          body { font-family: 'Segoe UI', sans-serif; display: flex; align-items: center; justify-content: center; min-height: 100vh; background: #fff; }
+          .sheet { width: 148mm; border: 2px solid #1a1d2e; border-radius: 10px; padding: 24px; text-align: center; }
+          .brand { font-size: 0.75rem; font-weight: 700; color: #16a97a; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 6px; }
+          .zone-name { font-size: 1.8rem; font-weight: 700; color: #1a1d2e; margin: 12px 0; }
+          .qr-wrap { margin: 16px auto; width: 200px; height: 200px; }
+          .qr-wrap img { width: 200px; height: 200px; }
+          .instruction { font-size: 0.8rem; color: #6b7280; margin-top: 14px; line-height: 1.5; }
+          .url { font-size: 0.6rem; color: #adb5c7; margin-top: 10px; word-break: break-all; }
+          .footer { margin-top: 16px; padding-top: 12px; border-top: 1px solid #e2e6ef; font-size: 0.7rem; color: #adb5c7; }
+          @media print { body { margin: 0; } }
+        </style>
+      </head><body>
+        <div class="sheet">
+          <div class="brand">🏭 VETRA — Bizerte</div>
+          <div style="font-size:0.75rem;color:#6b7280">GestiDéchets — Saisie terrain</div>
+          <div class="zone-name">📍 ${q.zone}</div>
+          <div class="qr-wrap">
+            ${imgData ? `<img src="${imgData}" alt="QR Code"/>` : '<p style="color:red;font-size:0.8rem">QR non disponible</p>'}
+          </div>
+          <div class="instruction">
+            📱 Scannez ce code avec votre téléphone<br>
+            pour enregistrer un déchet dans cette zone
+          </div>
+          <div class="url">${url}</div>
+          <div class="footer">GestiDéchets v4 · Usage interne VETRA</div>
+        </div>
+      </body></html>`);
+      win.document.close();
+      setTimeout(() => win.print(), 600);
+    }, 300);
+  } catch(e) {
+    document.body.removeChild(tmp);
+    showToast('⚠️ Erreur génération QR');
+  }
+}
+
+// ===== DÉTECTER ?zone= AU CHARGEMENT =====
+function checkZoneParam() {
+  const params = new URLSearchParams(window.location.search);
+  const zone = params.get('zone');
+  if (!zone) return;
+  // Navigate to terrain tab
+  const terrainTab = Array.from(document.querySelectorAll('.nav-tab'))
+    .find(t => t.textContent.includes('Terrain'));
+  if (terrainTab) showPage('terrain', terrainTab);
+  // Pre-select zone
+  const sel = document.getElementById('t-zone');
+  if (sel) {
+    // Wait for selects to be populated
+    setTimeout(() => {
+      setSelectVal('t-zone', zone);
+      showToast('📍 Zone pré-sélectionnée : ' + zone);
+    }, 200);
+  }
+}
+
+// ===== CHARTS =====
+let chartInstances = {};
+function initCharts(redraw) {
+  if (redraw) { Object.values(chartInstances).forEach(c => c.destroy()); chartInstances = {}; }
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const gridColor = isDark ? 'rgba(46,51,80,0.6)' : 'rgba(200,205,220,0.5)';
+  const labelColor = isDark ? '#8b90a8' : '#9ca3af';
+  Chart.defaults.color = labelColor;
+
+  chartInstances.types = new Chart(document.getElementById('chart-types'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Chutes tissu','Fil/bobines','Carton','Plastique','DIB','Autres'],
+      datasets: [{ data: [680,290,250,180,120,320], backgroundColor: ['#16a97a','#3b82f6','#f59e0b','#ef4444','#a78bfa','#9ca3af'], borderWidth: 0 }]
+    },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{ position:'right', labels:{ boxWidth:11, font:{size:11} } } }, cutout:'65%' }
+  });
+
+  chartInstances.monthly = new Chart(document.getElementById('chart-monthly'), {
+    type: 'bar',
+    data: {
+      labels: ['Jan','Fév','Mar','Avr','Mai','Jun'],
+      datasets: [{ label:'kg', data:[1300,1550,1620,1700,1710,1840], backgroundColor:'rgba(22,169,122,0.7)', borderRadius:5 }]
+    },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ x:{grid:{color:gridColor}}, y:{grid:{color:gridColor}} } }
+  });
+}
+
+// ===== MODAL =====
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(m => m.addEventListener('click', e => { if(e.target===m) m.classList.remove('open'); }));
+
+// ===== EXPORT =====
+function doExport() {
+  const fmt = document.getElementById('export-fmt').value;
+  closeModal('modal-export');
+  if (fmt.includes('CSV')) {
+    const rows = [['Date','Zone','Type','Catégorie','Quantité (kg)','Prestataire','Statut']];
+    saisies.forEach(s => rows.push([s.date,s.zone,s.type,s.cat,s.qty,s.prest,s.statut]));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([rows.map(r=>r.join(';')).join('\n')], {type:'text/csv'}));
+    a.download = 'dechets_vetra_bizerte.csv'; a.click();
+    showToast('📥 CSV téléchargé');
+  } else if (fmt.includes('PDF')) {
+    window.print();
+  } else {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(saisies,null,2)], {type:'application/json'}));
+    a.download = 'dechets_vetra_bizerte.json'; a.click();
+    showToast('📥 JSON téléchargé');
+  }
+}
+
+// ===== TOAST =====
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+// ===== OBJECTIF ANNUEL =====
+function updateObjectif() {
+  const target = parseInt(document.getElementById('obj-target').value) || 15;
+  document.getElementById('obj-target-display').textContent = '-' + target + '%';
+  // Current reduction: base 320kg → 208kg = ~35% reduction, gauge = 35/target * 100
+  const pct = Math.min(100, Math.round((35 / target) * 100));
+  const arc = document.getElementById('gauge-arc');
+  const textEl = document.getElementById('gauge-pct-text');
+  // full arc = 220, dashoffset: 220 = 0%, 0 = 100%
+  const offset = 220 - (220 * pct / 100);
+  arc.setAttribute('stroke-dashoffset', offset);
+  arc.setAttribute('stroke', pct >= 100 ? '#16a97a' : pct >= 60 ? '#3b82f6' : '#f59e0b');
+  textEl.textContent = pct + '%';
+  showToast('🎯 Objectif mis à jour : -' + target + '%');
+}
+
+// ===== RAPPORT PDF =====
+function printRapport() {
+  const content = document.getElementById('rapport-content').innerHTML;
+  const win = window.open('', '_blank');
+  win.document.write(`<!DOCTYPE html><html><head>
+    <meta charset="UTF-8"/><title>Rapport GestiDéchets — Juin 2025</title>
+    <style>
+      body { font-family: 'Segoe UI', sans-serif; color: #1a1d2e; padding: 32px; max-width: 900px; margin: 0 auto; }
+      .rapport-header { display: flex; justify-content: space-between; border-bottom: 3px solid #16a97a; padding-bottom: 14px; margin-bottom: 20px; }
+      .rapport-title { font-size: 1.3rem; font-weight: 700; color: #16a97a; }
+      .rapport-sub { font-size: 0.75rem; color: #6b7280; margin-top: 3px; }
+      .rapport-kpis { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 20px; }
+      .rapport-kpi { background: #f0f2f7; border-radius: 8px; padding: 12px; text-align: center; }
+      .rapport-kpi .val { font-size: 1.4rem; font-weight: 700; color: #16a97a; }
+      .rapport-kpi .lbl { font-size: 0.7rem; color: #6b7280; margin-top: 2px; }
+      .rapport-alert { background: rgba(239,68,68,0.07); border: 1px solid rgba(239,68,68,0.2); border-radius: 6px; padding: 9px 12px; font-size: 0.78rem; margin-bottom: 14px; color: #ef4444; }
+      .rapport-section { font-size: 0.8rem; font-weight: 700; border-left: 3px solid #16a97a; padding-left: 8px; margin-bottom: 8px; }
+      table { width: 100%; border-collapse: collapse; font-size: 0.76rem; margin-bottom: 20px; }
+      th { background: #f0f2f7; padding: 7px 10px; text-align: left; font-size: 0.68rem; color: #6b7280; text-transform: uppercase; }
+      td { padding: 7px 10px; border-bottom: 1px solid #e2e6ef; }
+      ul { padding-left: 16px; font-size: 0.8rem; line-height: 1.8; }
+    </style>
+  </head><body>${content}</body></html>`);
+  win.document.close();
+  win.focus();
+  setTimeout(() => { win.print(); }, 500);
+}
+
+// ===== TERRAIN =====
+let terrainSaisies = [];
+function previewPhoto(input) {
+  const img = document.getElementById('photo-preview-img');
+  const fname = document.getElementById('photo-filename');
+  if (input.files && input.files[0]) {
+    const reader = new FileReader();
+    reader.onload = e => { img.src = e.target.result; img.style.display = 'block'; };
+    reader.readAsDataURL(input.files[0]);
+    fname.textContent = '📎 ' + input.files[0].name;
+    fname.style.display = 'block';
+  }
+}
+function saveTerrainSaisie() {
+  const qty = parseFloat(document.getElementById('t-qty').value);
+  if (!qty || qty <= 0) { showToast('⚠️ Entrez une quantité'); return; }
+  const zone = document.getElementById('t-zone').value;
+  const type = document.getElementById('t-type').value;
+  const photoInput = document.getElementById('t-photo');
+  const hasPhoto = photoInput.files && photoInput.files[0];
+  const entry = {
+    date: new Date().toLocaleDateString('fr-FR'),
+    zone, type, qty,
+    photo: hasPhoto ? URL.createObjectURL(photoInput.files[0]) : null
+  };
+  terrainSaisies.unshift(entry);
+  // Also add to main saisies
+  saisies.unshift({ id: Date.now(), date: new Date().toISOString().split('T')[0],
+    zone, type, cat: 'Recyclable', qty, resp: '', prest: '—', obs: '', statut: 'En attente' });
+  persistSaisies();
+  renderTerrainHistory();
+  document.getElementById('t-qty').value = '';
+  document.getElementById('photo-preview-img').style.display = 'none';
+  document.getElementById('photo-filename').style.display = 'none';
+  photoInput.value = '';
+  const confirm = document.getElementById('terrain-confirm');
+  confirm.style.display = 'block';
+  setTimeout(() => confirm.style.display = 'none', 2000);
+}
+function renderTerrainHistory() {
+  const el = document.getElementById('terrain-history');
+  if (!terrainSaisies.length) { el.textContent = 'Aucune saisie terrain pour l\'instant.'; return; }
+  el.innerHTML = terrainSaisies.slice(0,5).map(e => `
+    <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)">
+      ${e.photo ? `<img src="${e.photo}" style="width:44px;height:44px;object-fit:cover;border-radius:6px;flex-shrink:0" />` : '<div style="width:44px;height:44px;background:var(--surface2);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:1.1rem">📦</div>'}
+      <div style="flex:1">
+        <div style="font-weight:600;font-size:0.84rem">${e.zone} — ${e.type}</div>
+        <div style="font-size:0.74rem;color:var(--text2)">${e.date} · ${e.qty} kg</div>
+      </div>
+      <span class="pill pill-green">Enregistré</span>
+    </div>`).join('');
+}
+
+// ===== ASSISTANT IA =====
+let aiHistory = [];
+function askAI(question) {
+  document.getElementById('ai-question').value = question;
+  sendAI();
+}
+async function sendAI() {
+  const input = document.getElementById('ai-question');
+  const question = input.value.trim();
+  if (!question) return;
+  input.value = '';
+  const chat = document.getElementById('ai-chat');
+
+  // Add user bubble
+  const userBubble = document.createElement('div');
+  userBubble.className = 'ai-bubble user';
+  userBubble.textContent = question;
+  chat.appendChild(userBubble);
+
+  // Loading bubble
+  const loadBubble = document.createElement('div');
+  loadBubble.className = 'ai-bubble ai loading';
+  loadBubble.textContent = '⏳ Analyse en cours…';
+  chat.appendChild(loadBubble);
+  chat.scrollTop = chat.scrollHeight;
+
+  const contextData = `
+Données VETRA Bizerte — Juin 2025 :
+- Total déchets collectés : 1 840 kg
+- Taux de valorisation : 72% (recyclés + vendus)
+- Alertes actives : 1 (chutes tissu Coupe A : 420 kg, seuil 300 kg, dépassement +40%)
+- Déchets non recyclables ce mois : 208 kg (plastique 180 kg + DIB 28 kg)
+- Déchets dangereux : huile usagée 12 kg (seuil 20 kg/mois, OK)
+- Néons / éclairage : 0 kg ce mois
+- Objectif annuel : -15% non recyclables (actuellement -35%, en avance)
+- Prestataires : EcoRecycling TN, Proprete+ Bizerte, Valori-Tex
+- Normes applicables : ISO 14001:2015, réglementation tunisienne sur les déchets industriels
+  `;
+
+  aiHistory.push({ role: 'user', content: question });
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: `Tu es un expert en conformité environnementale ISO 14001 et ISO 45001 pour une usine textile en Tunisie (VETRA Bizerte). Tu analyses les données de gestion des déchets et fournis des conseils précis, pratiques et conformes aux exigences ISO. Réponds en français, de façon concise et structurée. Utilise les données fournies dans le contexte pour personnaliser tes réponses. Données de l'usine : ${contextData}`,
+        messages: aiHistory
+      })
+    });
+    const data = await response.json();
+    const reply = data.content?.map(b => b.text || '').join('') || 'Désolé, je n\'ai pas pu analyser votre question.';
+    aiHistory.push({ role: 'assistant', content: reply });
+    loadBubble.className = 'ai-bubble ai';
+    loadBubble.innerHTML = reply.replace(/\n/g, '<br>').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+  } catch(e) {
+    loadBubble.className = 'ai-bubble ai';
+    loadBubble.innerHTML = '⚠️ Impossible de contacter l\'assistant. Vérifiez votre connexion internet.';
+  }
+  chat.scrollTop = chat.scrollHeight;
+}
+
+// ===== CHART NON-RECYCLABLES =====
+function initReportingCharts() {
+  if (chartInstances.nonrecyclable) { chartInstances.nonrecyclable.destroy(); }
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const gridColor = isDark ? 'rgba(46,51,80,0.6)' : 'rgba(200,205,220,0.5)';
+  const target = parseInt(document.getElementById('obj-target')?.value) || 15;
+  const base = 320;
+  const monthlyData = [base, 298, 275, 252, 230, 208];
+  const targetLine = [base, base*(1-target/100*1/5), base*(1-target/100*2/5), base*(1-target/100*3/5), base*(1-target/100*4/5), base*(1-target/100)];
+  chartInstances.nonrecyclable = new Chart(document.getElementById('chart-nonrecyclable'), {
+    type: 'line',
+    data: {
+      labels: ['Jan','Fév','Mar','Avr','Mai','Jun'],
+      datasets: [
+        { label: 'Non recyclables (kg)', data: monthlyData, borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,0.1)', tension: 0.3, fill: true, borderWidth: 2 },
+        { label: 'Objectif cible', data: targetLine, borderColor: '#ef4444', borderDash: [5,5], borderWidth: 1.5, pointRadius: 0, fill: false }
+      ]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { boxWidth: 11, font: {size: 11} } } }, scales: { x: { grid: { color: gridColor } }, y: { grid: { color: gridColor } } } }
+  });
+}
+
+// ===== INIT =====
+window.addEventListener('DOMContentLoaded', () => {
+  initAllSelects();
+  initCharts(false);
+  renderQRGrid();
+  renderSaisieTable();
+  updateObjectif();
+  checkZoneParam();
+});
+
+// Override showPage to init reporting charts lazily
+function showPage(id, tab) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  tab.classList.add('active');
+  if (id === 'saisie') renderSaisieTable();
+  if (id === 'qr') renderQRGrid();
+  if (id === 'reporting') setTimeout(initReportingCharts, 50);
+  if (id === 'parametres') renderAllParamLists();
+}
+
+</script>
+</body>
+</html>
